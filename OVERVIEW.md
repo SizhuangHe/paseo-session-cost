@@ -1,6 +1,8 @@
 Session cost adds a pill above the message box with what the agent's session has cost so far. Press it for a card with the cost and total tokens, the number of turns, cache reads, new input and output tokens, and the context size and cache hit rate of each turn, over all turns or since the last compaction.
 
-It reads the agent's session metrics from the Paseo daemon through the plugin SDK. For turns, cache reads and the charts it also reads, read-only, the session record that OpenCode (through the `sqlite3` command), Claude Code or Pi wrote on the daemon host. When the provider reports no cost, or $0, it estimates one from the model maker's list price on models.dev. Its only network request downloads that public price list, at most once a day; nothing is stored or sent. The numbers refresh when a turn ends.
+It reads the agent's session metrics from the Paseo daemon through the plugin SDK. For turns, cache reads and the charts it also reads, read-only, the session record that OpenCode (through the `sqlite3` command), Claude Code or Pi wrote on the daemon host. To find that record it reads the agent's file under the Paseo home, then looks in the `~/.claude*` project folders, the OpenCode database or the Pi session file.
+
+When the provider reports no cost, or $0, it estimates one from the model maker's list price on models.dev. Its only network request downloads that public price list, at most once a day; nothing is stored or sent. The numbers refresh when a turn ends.
 
 Limits:
 

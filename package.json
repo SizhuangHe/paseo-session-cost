@@ -2,15 +2,16 @@
   "name": "paseo-session-cost",
   "private": true,
   "license": "MIT",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "files": [
     "paseo-plugin.json",
     "OVERVIEW.md",
-    "OVERVIEW.*.md",
-    "index.client.ts",
+    "README.md",
+    "LICENSE",
+    "assets/",
     "index.client.tsx",
-    "client/",
     "index.server.ts",
+    "client/",
     "server/",
     "shared/"
   ],
@@ -28,5 +29,6 @@
     "tsx": "^4.23.15",
     "typescript": "^5.9.3",
     "zod": "^4.4.3"
-  }
+  },
+  "description": "What one agent session has cost: tokens, context size and cache hit rate per turn."
 }
