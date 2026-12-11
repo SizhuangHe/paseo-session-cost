@@ -1,0 +1,8 @@
+{
+  "id": "session-cost",
+  "name": "Session cost",
+  "media": [],
+  "requirements": {
+    "paseo": ">=0.20.3"
+  }
+}

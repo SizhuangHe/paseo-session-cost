@@ -1,0 +1,12 @@
+Session cost adds a pill above the message box with what the agent's session has cost so far. Press it for a card with the cost and total tokens, the number of turns, cache reads, new input and output tokens, and the context size and cache hit rate of each turn, over all turns or since the last compaction.
+
+It reads the agent's session metrics from the Paseo daemon through the plugin SDK. For turns, cache reads and the charts it also reads, read-only, the session record that OpenCode (through the `sqlite3` command), Claude Code or Pi wrote on the daemon host. When the provider reports no cost, or $0, it estimates one from the model maker's list price on models.dev. Its only network request downloads that public price list, at most once a day; nothing is stored or sent. The numbers refresh when a turn ends.
+
+Limits:
+
+- A cost is an API list price figure. It is not what a subscription bills.
+- For Claude, cost, input and output count from when the Claude Code process started and include subagents. Turns and cache reads come from the whole session record and leave subagents out.
+- Estimates leave out cache writes and long-context price tiers. The average cost per turn is shown for estimates only.
+- A model with no list price shows a token count instead.
+- Codex, Antigravity and Copilot report no session metrics, so they get no pill.
+- A new agent has no pill until its first turn finishes.
