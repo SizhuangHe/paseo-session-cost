@@ -3,6 +3,8 @@
 Session cost is a [Paseo](https://paseo.sh) plugin that shows what one agent session has cost and where its tokens went.
 It adds a pill above the message box; press it for a card.
 
+<img src="assets/card.png" alt="Session cost card with sample data: cost, tokens, context size and cache hit rate per turn" width="360">
+
 ## Why
 
 Paseo keeps the session totals next to the context window gauge, so spend and context use are easy to mix up. Subscription models also report no cost at all. This plugin puts the session in its own card, and estimates a cost from the model's list price when there is none.

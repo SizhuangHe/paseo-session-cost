@@ -1,7 +1,10 @@
 {
   "id": "session-cost",
   "name": "Session cost",
-  "media": [],
+  "description": "What one agent session has cost: tokens, context size and cache hit rate per turn.",
+  "media": [
+    "assets/card.png"
+  ],
   "requirements": {
     "paseo": ">=0.20.3"
   }
