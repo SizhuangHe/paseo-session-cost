@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { fmtCost } from "../client/format";
 import { cacheRowLabel, fmtTokens, parseTokens, pillView, readSessionCost } from "../client/metrics";
 import { withEstimate } from "../client/estimate";
+import { group } from "../client/turn-groups";
 import { findPrice } from "../server/prices";
 import { claudeSteps, claudeUsage, loggedPoints, piSteps, readHistory, toPoints } from "../server/history";
 import { TurnLog, fromUsage, logsProvider, parseTurns, readTurns } from "../server/turn-log";
@@ -91,13 +92,19 @@ check("ACP turn log: providers, usage, points", () => {
   });
   const turns = parseTurns('{"t":1,"input":10,"cachedInput":90,"output":3}\n{half\n{"t":2,"input":0,"cachedInput":0,"output":1}\n');
   assert.equal(turns.length, 2);
-  // A turn without prompt tokens has no hit rate and is left out of the charts.
-  assert.deepEqual(loggedPoints(turns), [{ context: 100, hit: 90, cacheRead: 90 }]);
+  // A turn without prompt tokens has no hit rate and is left out of the charts. A turn without a
+  // reported context size keeps a gap rather than its prompt total, which spans many model calls.
+  assert.deepEqual(loggedPoints(turns), [{ context: null, hit: 90, cacheRead: 90 }]);
+  assert.equal(loggedPoints(parseTurns('{"t":1,"input":10,"cachedInput":90,"output":3,"context":42}'))[0]!.context, 42);
 });
 check("claude usage: one entry per reply, cache writes count as input", () => {
   const line = (id: string, u: object) => JSON.stringify({ type: "assistant", message: { id, usage: u } });
   const u = claudeUsage([line("1", { input_tokens: 1, cache_creation_input_tokens: 4, output_tokens: 2 }), line("1", { input_tokens: 1, cache_creation_input_tokens: 4, output_tokens: 2 }), line("2", { cache_read_input_tokens: 9, output_tokens: 3 })].join("\n"));
   assert.deepEqual([...u.values()], [{ input: 5, output: 2, cacheRead: 0 }, { input: 0, output: 3, cacheRead: 9 }]);
+});
+check("chart groups keep the last known context", () => {
+  const p = (context: number | null, hit: number) => ({ context, hit, cacheRead: 0 });
+  assert.deepEqual(group([p(null, 90), p(null, 50), p(10, 99), p(null, 98)], 2), [{ context: null, hit: 50 }, { context: 10, hit: 98 }]);
 });
 check("list price estimate", () => {
   const catalog = { google: { models: { g: { cost: { input: 3, output: 15, cache_read: 0.15 } } } } };

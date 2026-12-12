@@ -1,9 +1,9 @@
 import { defineSubscription } from "@getpaseo/plugin";
 import { z } from "zod";
 
-/** One turn: context size at its last request, the prompt tokens it read from cache and their share.
+/** One turn: context size at its last request (null when unknown, as for backfilled ACP turns), the prompt tokens it read from cache and their share.
  * `compacted` marks the first turn measured after a compaction. */
-export const TurnPointSchema = z.object({ context: z.number(), hit: z.number(), cacheRead: z.number(), compacted: z.boolean().optional() });
+export const TurnPointSchema = z.object({ context: z.number().nullable(), hit: z.number(), cacheRead: z.number(), compacted: z.boolean().optional() });
 export type TurnPoint = z.infer<typeof TurnPointSchema>;
 
 /**
