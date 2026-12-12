@@ -3,9 +3,9 @@ import { fmtCost } from "../client/format";
 import { cacheRowLabel, fmtTokens, parseTokens, pillView, readSessionCost } from "../client/metrics";
 import { withEstimate } from "../client/estimate";
 import { findPrice } from "../server/prices";
-import { claudeSteps, loggedPoints, piSteps, toPoints } from "../server/history";
+import { claudeSteps, claudeUsage, loggedPoints, piSteps, readHistory, toPoints } from "../server/history";
 import { TurnLog, fromUsage, logsProvider, parseTurns, readTurns } from "../server/turn-log";
-import { mkdtemp, readFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
@@ -94,6 +94,11 @@ check("ACP turn log: providers, usage, points", () => {
   // A turn without prompt tokens has no hit rate and is left out of the charts.
   assert.deepEqual(loggedPoints(turns), [{ context: 100, hit: 90, cacheRead: 90 }]);
 });
+check("claude usage: one entry per reply, cache writes count as input", () => {
+  const line = (id: string, u: object) => JSON.stringify({ type: "assistant", message: { id, usage: u } });
+  const u = claudeUsage([line("1", { input_tokens: 1, cache_creation_input_tokens: 4, output_tokens: 2 }), line("1", { input_tokens: 1, cache_creation_input_tokens: 4, output_tokens: 2 }), line("2", { cache_read_input_tokens: 9, output_tokens: 3 })].join("\n"));
+  assert.deepEqual([...u.values()], [{ input: 5, output: 2, cacheRead: 0 }, { input: 0, output: 3, cacheRead: 9 }]);
+});
 check("list price estimate", () => {
   const catalog = { google: { models: { g: { cost: { input: 3, output: 15, cache_read: 0.15 } } } } };
   const price = findPrice(catalog, "some-provider/g")!;
@@ -179,11 +184,31 @@ async function asyncTests() {
     assert.equal((await readFile(join(home, "session-cost", "turns", "a.jsonl"), "utf8")).trim().split("\n").length, 2);
     passed++;
     console.log("ok   turn log: append, skip repeats, ids");
+
+    // A Claude session: main transcript plus subagent and workflow agent transcripts.
+    const claudeHome = join(home, ".claude-test");
+    const project = join(claudeHome, "projects", "p");
+    await mkdir(join(project, "s1", "subagents", "workflows", "wf_1"), { recursive: true });
+    await mkdir(join(home, "agents", "x"), { recursive: true });
+    await writeFile(join(home, "agents", "x", "ag1.json"), JSON.stringify({ persistence: { sessionId: "s1" } }));
+    const reply = (id: string, read: number) =>
+      JSON.stringify({ type: "assistant", message: { id, usage: { input_tokens: 10, cache_read_input_tokens: read, output_tokens: 1 } } });
+    const user = JSON.stringify({ type: "user", message: { content: "hi" } });
+    await writeFile(join(project, "s1.jsonl"), [user, reply("m1", 90), user, reply("m2", 190)].join("\n"));
+    await writeFile(join(project, "s1", "subagents", "agent-a.jsonl"), reply("a1", 1000));
+    await writeFile(join(project, "s1", "subagents", "workflows", "wf_1", "agent-b.jsonl"), reply("b1", 5000));
+    process.env.CLAUDE_CONFIG_DIR = claudeHome;
+    const h = await readHistory("ag1");
+    assert.equal(h.points.length, 2); // Charts: main agent only.
+    assert.deepEqual(h.totals, { input: 40, output: 4, cacheRead: 6280 });
+    passed++;
+    console.log("ok   claude totals include subagents and workflows");
   } catch (e) {
     console.log(`FAIL turn log: ${(e as Error).message}`);
     process.exitCode = 1;
   } finally {
     delete process.env.PASEO_HOME;
+    delete process.env.CLAUDE_CONFIG_DIR;
   }
 }
 

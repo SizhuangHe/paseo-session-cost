@@ -21,14 +21,15 @@ export function useSessionView(agentId: string) {
   const { points: history, totals } = useHistory(agentId);
   const price = usePrice(reported?.model ?? null);
   if (!reported) return null;
-  // ACP agents report no session totals: use the plugin's own turn log.
+  // Whole-session totals from the record or the turn log win over Paseo's, which may leave out
+  // subagents or count only since the process started.
   const session =
-    !reported.tokens && totals
+    totals
       ? {
           ...reported,
           tokens: { ...totals, inputText: fmtTokens(totals.input), outputText: fmtTokens(totals.output) },
         }
       : reported;
-  const cacheReads = history.reduce((sum, p) => sum + p.cacheRead, 0);
+  const cacheReads = totals ? totals.cacheRead : history.reduce((sum, p) => sum + p.cacheRead, 0);
   return { ...withEstimate(session, cacheReads, price), cacheReads, history };
 }

@@ -9,7 +9,9 @@ When the provider reports no cost, or $0, it estimates one from the model maker'
 Limits:
 
 - A cost is an API list price figure. It is not what a subscription bills.
-- For Claude, cost, input and output count from when the Claude Code process started and include subagents. Turns and cache reads come from the whole session record and leave subagents out.
+- Tokens cover the whole session, including subagents and workflow agents: Claude transcripts under the session's `subagents/` folder, and OpenCode child sessions. The two charts show the main agent only.
+- For Claude, a cost Claude Code reports counts from when its process started, so it can cover less than the tokens. Claude's output from transcripts can differ from Claude Code's own count.
+- Input counts prompt tokens not read from cache, cache writes included.
 - Estimates leave out cache writes and long-context price tiers. The average cost per turn is shown for estimates only.
 - A model with no list price shows a token count instead.
 - Codex reports no session metrics and only the last model call's usage, so it gets no pill.
