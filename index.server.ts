@@ -1,11 +1,11 @@
 import type { PluginServerContext } from "@getpaseo/plugin/server";
 import { registerHistory } from "./server/history";
 import { registerPrices } from "./server/prices";
+import { TurnLog, registerTurnLog } from "./server/turn-log";
 
-// No hooks: a plugin without agent.open.before does not make open agents reopen on reload.
+// The only hook is agent.turn.after. Without agent.open.before, a reload does not make open agents reopen.
 export default function contribute(server: PluginServerContext) {
   registerPrices(server);
-  registerHistory(server);
-  // Nothing to clean up: no watchers or timers.
-  return () => {};
+  const history = registerHistory(server);
+  return registerTurnLog(server, new TurnLog(history.notify));
 }

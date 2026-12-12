@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useSubscription } from "@getpaseo/plugin/client";
 import { type Price, sessionCostPrice } from "../shared/price";
 import { withEstimate } from "./estimate";
+import { fmtTokens } from "./metrics";
 import { useSessionCost } from "./query";
 import { useHistory } from "./history";
 
@@ -16,10 +17,18 @@ function usePrice(model: string | null): Price | null {
 
 /** Session totals and per-turn history, with cost estimated from the list price where needed. */
 export function useSessionView(agentId: string) {
-  const session = useSessionCost(agentId);
-  const history = useHistory(agentId);
-  const price = usePrice(session?.model ?? null);
-  if (!session) return null;
+  const reported = useSessionCost(agentId);
+  const { points: history, totals } = useHistory(agentId);
+  const price = usePrice(reported?.model ?? null);
+  if (!reported) return null;
+  // ACP agents report no session totals: use the plugin's own turn log.
+  const session =
+    !reported.tokens && totals
+      ? {
+          ...reported,
+          tokens: { ...totals, inputText: fmtTokens(totals.input), outputText: fmtTokens(totals.output) },
+        }
+      : reported;
   const cacheReads = history.reduce((sum, p) => sum + p.cacheRead, 0);
   return { ...withEstimate(session, cacheReads, price), cacheReads, history };
 }

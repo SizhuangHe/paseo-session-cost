@@ -4,7 +4,8 @@ import { homedir } from "node:os";
 import { join } from "node:path";
 import { promisify } from "node:util";
 import type { PluginServerContext } from "@getpaseo/plugin/server";
-import { sessionCostHistory, type TurnPoint } from "../shared/history";
+import { sessionCostHistory, type Totals, type TurnPoint } from "../shared/history";
+import { type LoggedTurn, readTurns } from "./turn-log";
 
 const run = promisify(execFile);
 
@@ -122,7 +123,7 @@ async function findIn(root: string, name: string): Promise<string | null> {
 const SAFE_ID = /^[A-Za-z0-9_-]+$/;
 
 /** Per-turn points from the session record the agent's provider wrote; empty when there is none. */
-export async function readHistory(agentId: string): Promise<TurnPoint[]> {
+export async function readRecord(agentId: string): Promise<TurnPoint[]> {
   if (!SAFE_ID.test(agentId)) return [];
   const home = process.env.PASEO_HOME || join(homedir(), ".paseo");
   const record = await findIn(join(home, "agents"), `${agentId}.json`);
@@ -143,12 +144,45 @@ export async function readHistory(agentId: string): Promise<TurnPoint[]> {
   return [];
 }
 
-export function registerHistory(server: PluginServerContext): void {
-  server.handle(sessionCostHistory, ({ agentId }, { push, signal }) => {
-    void readHistory(agentId)
-      .then((points) => {
-        if (!signal.aborted) return push({ points });
-      })
-      .catch((e) => console.error("[session-cost] history read failed", String(e)));
+export function loggedPoints(turns: LoggedTurn[]): TurnPoint[] {
+  return turns.flatMap((t) => {
+    const prompt = t.input + t.cachedInput;
+    if (prompt <= 0) return [];
+    return [{ context: t.context ?? prompt, hit: Math.round((100 * t.cachedInput) / prompt), cacheRead: t.cachedInput }];
   });
+}
+
+/** The session record when there is one; otherwise this plugin's own turn log, with its totals. */
+export async function readHistory(agentId: string): Promise<{ points: TurnPoint[]; totals: Totals | null }> {
+  const points = await readRecord(agentId);
+  if (points.length > 0) return { points, totals: null };
+  const turns = await readTurns(agentId);
+  if (turns.length === 0) return { points, totals: null };
+  const totals = turns.reduce((a, t) => ({ input: a.input + t.input, output: a.output + t.output }), { input: 0, output: 0 });
+  return { points: loggedPoints(turns), totals };
+}
+
+/** Serves history; `notify` pushes it again to an agent's subscribers after its turn log grows. */
+export function registerHistory(server: PluginServerContext): { notify: (agentId: string) => void } {
+  const subs = new Map<string, Set<() => void>>();
+  server.handle(sessionCostHistory, ({ agentId }, { push, signal }) => {
+    const send = () =>
+      void readHistory(agentId)
+        .then((event) => {
+          if (!signal.aborted) return push(event);
+        })
+        .catch((e) => console.error("[session-cost] history read failed", String(e)));
+    const set = subs.get(agentId) ?? new Set();
+    subs.set(agentId, set.add(send));
+    signal.addEventListener(
+      "abort",
+      () => {
+        set.delete(send);
+        if (set.size === 0) subs.delete(agentId);
+      },
+      { once: true },
+    );
+    send();
+  });
+  return { notify: (agentId) => subs.get(agentId)?.forEach((send) => send()) };
 }
