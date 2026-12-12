@@ -15,5 +15,5 @@ Limits:
 - Estimates price cache writes as plain input and leave out long-context price tiers. The average cost per turn is shown for estimates only.
 - A model with no list price shows a token count instead.
 - Codex reports no session metrics and only the last model call's usage, so it gets no pill.
-- ACP agents show data only for turns finished after the plugin was installed, and no compactions.
+- ACP agents show data only for turns finished after the plugin was installed, and no compactions. Turns without a reported context size leave a gap in the context line.
 - A new agent has no pill until its first turn finishes.

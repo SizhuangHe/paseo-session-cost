@@ -237,7 +237,7 @@ export function loggedPoints(turns: LoggedTurn[]): TurnPoint[] {
   return turns.flatMap((t) => {
     const prompt = t.input + t.cachedInput;
     if (prompt <= 0) return [];
-    return [{ context: t.context ?? prompt, hit: Math.round((100 * t.cachedInput) / prompt), cacheRead: t.cachedInput }];
+    return [{ context: t.context ?? null, hit: Math.round((100 * t.cachedInput) / prompt), cacheRead: t.cachedInput }];
   });
 }
 
