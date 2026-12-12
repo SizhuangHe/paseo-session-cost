@@ -3,7 +3,11 @@ import { fmtCost } from "../client/format";
 import { cacheRowLabel, fmtTokens, parseTokens, pillView, readSessionCost } from "../client/metrics";
 import { withEstimate } from "../client/estimate";
 import { findPrice } from "../server/prices";
-import { claudeSteps, piSteps, toPoints } from "../server/history";
+import { claudeSteps, loggedPoints, piSteps, toPoints } from "../server/history";
+import { TurnLog, fromUsage, logsProvider, parseTurns, readTurns } from "../server/turn-log";
+import { mkdtemp, readFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 
 let passed = 0;
 function check(name: string, fn: () => void) {
@@ -75,6 +79,21 @@ check("compaction marks the next point", () => {
   const steps = [null, { prompt: 900, cacheRead: 0 }, "compact" as const, { prompt: 100, cacheRead: 0 }];
   assert.deepEqual(toPoints(steps), [{ context: 900, hit: 0, cacheRead: 0 }, { context: 100, hit: 0, cacheRead: 0, compacted: true }]);
 });
+check("ACP turn log: providers, usage, points", () => {
+  for (const p of ["antigravity", "copilot", "cursor"]) assert.equal(logsProvider(p), true);
+  for (const p of ["claude", "claude-personal", "codex", "pi", "pi-mistral-studio", "omp", "opencode"]) {
+    assert.equal(logsProvider(p), false);
+  }
+  assert.equal(fromUsage(null, 1), null);
+  assert.equal(fromUsage({ contextWindowUsedTokens: 5 }, 1), null);
+  assert.deepEqual(fromUsage({ inputTokens: 10, cachedInputTokens: 90, outputTokens: 3, contextWindowUsedTokens: 120 }, 7), {
+    t: 7, input: 10, cachedInput: 90, output: 3, context: 120,
+  });
+  const turns = parseTurns('{"t":1,"input":10,"cachedInput":90,"output":3}\n{half\n{"t":2,"input":0,"cachedInput":0,"output":1}\n');
+  assert.equal(turns.length, 2);
+  // A turn without prompt tokens has no hit rate and is left out of the charts.
+  assert.deepEqual(loggedPoints(turns), [{ context: 100, hit: 90, cacheRead: 90 }]);
+});
 check("list price estimate", () => {
   const catalog = { google: { models: { g: { cost: { input: 3, output: 15, cache_read: 0.15 } } } } };
   const price = findPrice(catalog, "some-provider/g")!;
@@ -142,4 +161,32 @@ check("fmtCost", () => {
   assert.equal(fmtCost(158.51), "$158.51");
 });
 
-if (!process.exitCode) console.log(`${passed} passed`);
+async function asyncTests() {
+  const home = await mkdtemp(join(tmpdir(), "sc-test-"));
+  process.env.PASEO_HOME = home;
+  try {
+    const written: string[] = [];
+    const log = new TurnLog((id) => written.push(id));
+    const turn = { t: 1, input: 1, cachedInput: 9, output: 2 };
+    await log.record("a", turn);
+    await log.record("a", { ...turn, t: 2 }); // Same tokens: no new report, skipped.
+    await log.record("a", { ...turn, t: 3, output: 5 });
+    await log.record("../x", turn); // Unsafe id: ignored.
+    assert.deepEqual((await readTurns("a")).map((x) => x.t), [1, 3]);
+    assert.deepEqual(written, ["a", "a"]);
+    // A new process reads the last line before deciding.
+    await new TurnLog().record("a", { ...turn, t: 4, output: 5 });
+    assert.equal((await readFile(join(home, "session-cost", "turns", "a.jsonl"), "utf8")).trim().split("\n").length, 2);
+    passed++;
+    console.log("ok   turn log: append, skip repeats, ids");
+  } catch (e) {
+    console.log(`FAIL turn log: ${(e as Error).message}`);
+    process.exitCode = 1;
+  } finally {
+    delete process.env.PASEO_HOME;
+  }
+}
+
+void asyncTests().then(() => {
+  if (!process.exitCode) console.log(`${passed} passed`);
+});

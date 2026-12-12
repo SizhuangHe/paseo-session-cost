@@ -2,6 +2,8 @@ Session cost adds a pill above the message box with what the agent's session has
 
 It reads the agent's session metrics from the Paseo daemon through the plugin SDK. For turns, cache reads and the charts it also reads, read-only, the session record that OpenCode (through the `sqlite3` command), Claude Code or Pi wrote on the daemon host. To find that record it reads the agent's file under the Paseo home, then looks in the `~/.claude*` project folders, the OpenCode database or the Pi session file.
 
+ACP agents (Antigravity, Copilot, Cursor and others) report no session totals and their records are not readable. For them an `agent.turn.after` hook reads the turn's token usage and context size from the agent snapshot and appends one line of numbers to `session-cost/turns/<agent id>.jsonl` under the Paseo home. It never stores message text.
+
 When the provider reports no cost, or $0, it estimates one from the model maker's list price on models.dev. Its only network request downloads that public price list, at most once a day; nothing is stored or sent. The numbers refresh when a turn ends.
 
 Limits:
@@ -10,5 +12,6 @@ Limits:
 - For Claude, cost, input and output count from when the Claude Code process started and include subagents. Turns and cache reads come from the whole session record and leave subagents out.
 - Estimates leave out cache writes and long-context price tiers. The average cost per turn is shown for estimates only.
 - A model with no list price shows a token count instead.
-- Codex, Antigravity and Copilot report no session metrics, so they get no pill.
+- Codex reports no session metrics and only the last model call's usage, so it gets no pill.
+- ACP agents show data only for turns finished after the plugin was installed, and no compactions.
 - A new agent has no pill until its first turn finishes.

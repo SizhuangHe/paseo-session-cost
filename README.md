@@ -19,7 +19,7 @@ Paseo keeps the session totals next to the context window gauge, so spend and co
 
 ## Install
 
-Needs Paseo 0.20.3 or newer. The charts and cache reads come from the session record that OpenCode, Claude Code or Pi writes on the daemon host; OpenCode also needs the `sqlite3` command there.
+Needs Paseo 0.20.3 or newer. For OpenCode, Claude Code and Pi, the charts and cache reads come from the session record each writes on the daemon host; OpenCode also needs the `sqlite3` command there. For ACP agents such as Antigravity, Copilot and Cursor, the plugin records each turn's usage itself from the time it is installed.
 
 Turn on plugins in Paseo first: Settings, Plugins, Enable plugins.
 
@@ -30,7 +30,7 @@ paseo plugin ls            # session-cost should be running
 
 ## Data
 
-The plugin reads session records and does not write anything. Its only network request downloads the public price list. [OVERVIEW.md](OVERVIEW.md) lists what it reads and its limits.
+The plugin reads session records. The only file it writes is its per-turn log for ACP agents, which holds token counts and no text. Its only network request downloads the public price list. [OVERVIEW.md](OVERVIEW.md) lists what it reads and its limits.
 
 ## License
 
