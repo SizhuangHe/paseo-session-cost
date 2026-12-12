@@ -12,7 +12,7 @@ Paseo keeps the session totals next to the context window gauge, so spend and co
 ## Features
 
 - **Cost and total tokens**: the total includes cache reads. Without a provider cost, it is estimated from the model maker's list price on [models.dev](https://models.dev).
-- **Token split**: cache reads, new input and output.
+- **Token split**: cache reads, new input and output, subagents and workflow agents included.
 - **Context**: context size at each turn, so compactions show as drops.
 - **Cache hit**: one bar per turn on the same x axis, orange under 90%.
 - **Since compact**: a switch to show only the turns after the last compaction.
