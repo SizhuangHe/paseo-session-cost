@@ -87,13 +87,13 @@ export interface PillView {
   title: string;
 }
 
-/** Null when there is nothing to show. */
+/** Total tokens, or the cost when there are no token counts. Null when there is nothing to show. */
 export function pillView(s: SessionCost, cacheReads = 0): PillView | null {
-  if (s.cost) {
-    return { label: s.cost, icon: "CircleDollarSign", title: "Session cost (API-price estimate)" };
-  }
   if (s.tokens) {
     return { label: `${fmtTokens(totalTokens(s.tokens, cacheReads))} tok`, icon: "Coins", title: "Session tokens" };
+  }
+  if (s.cost) {
+    return { label: s.cost, icon: "CircleDollarSign", title: "Session cost (API-price estimate)" };
   }
   return null;
 }

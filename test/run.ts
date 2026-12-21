@@ -37,7 +37,7 @@ check("claude sample", () => {
   assert.equal(s.cost, "$155.43");
   assert.deepEqual(s.tokens, { input: 72500, output: 383500, inputText: "72.5K", outputText: "383.5K" });
   assert.equal(s.cache?.value, "99%");
-  assert.deepEqual(pillView(s), { label: "$155.43", icon: "CircleDollarSign", title: "Session cost (API-price estimate)" });
+  assert.deepEqual(pillView(s), { label: "456.0K tok", icon: "Coins", title: "Session tokens" });
 });
 check("pi sample: token-only label", () => {
   const s = readSessionCost(pi);
