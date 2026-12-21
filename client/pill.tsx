@@ -12,8 +12,8 @@ export function SessionCostPill({ agentId, openPopover }: PluginComposerPillItem
   // Close over agentId; older apps do not pass it to the popover.
   const Content = useMemo(
     () =>
-      function SessionCostContent({ theme }: { theme: PluginTheme }) {
-        return <SessionCostCard agentId={agentId} theme={theme} />;
+      function SessionCostContent({ theme, layout }: { theme: PluginTheme; layout?: { compact: boolean } }) {
+        return <SessionCostCard agentId={agentId} theme={theme} compact={layout?.compact === true} />;
       },
     [agentId],
   );
