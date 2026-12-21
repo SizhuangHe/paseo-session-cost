@@ -9,7 +9,7 @@ import { useSessionView } from "./view";
 const NUM = { fontVariant: ["tabular-nums" as const] };
 const wholeK = (v: number) => (v < 1000 ? String(v) : `${Math.round(v / 1000)}K`);
 
-export function SessionCostCard({ agentId, theme }: { agentId: string; theme: PluginTheme }) {
+export function SessionCostCard({ agentId, theme, compact }: { agentId: string; theme: PluginTheme; compact?: boolean }) {
   const c = theme.colors;
   const data = useSessionView(agentId);
   const [sinceCompact, setSinceCompact] = useState(false);
@@ -31,7 +31,8 @@ export function SessionCostCard({ agentId, theme }: { agentId: string; theme: Pl
   const points = sinceCompact && compactAt >= 0 ? history.slice(compactAt) : history;
 
   return (
-    <View style={{ width: 320, maxWidth: "100%", padding: 16 }}>
+    // A bottom sheet on compact layouts spans the screen: fill it. A desktop popover sizes to the card.
+    <View style={{ width: compact ? "100%" : 320, maxWidth: "100%", padding: 16 }}>
       <View style={{ flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", alignItems: "baseline", columnGap: 18 }}>
         {s.cost ? <Text style={big}>{s.cost}</Text> : null}
         {t ? (
