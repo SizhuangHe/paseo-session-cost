@@ -131,10 +131,14 @@ check("fmtTokens", () => {
   // Same boundaries as the daemon's formatMetricTokens.
   assert.equal(fmtTokens(999_949), "999.9K");
   assert.equal(fmtTokens(999_950), "1.0M");
+  assert.equal(fmtTokens(999_949_999), "999.9M");
+  assert.equal(fmtTokens(999_950_000), "1.00B");
+  assert.equal(fmtTokens(1_781_700_000), "1.78B");
 });
 check("parse 1.2M, 850, 0", () => {
   assert.deepEqual(parseTokens("1.2M ↑ · 850 ↓"), { input: 1_200_000, output: 850, inputText: "1.2M", outputText: "850" });
   assert.equal(parseTokens("0 ↑ · 0 ↓")?.input, 0);
+  assert.equal(parseTokens("1200.0M ↑ · 850 ↓")?.inputText, "1.20B");
   assert.equal(pillView(readSessionCost([{ label: "Tokens", value: "0 ↑ · 0 ↓" }]))?.label, "0 tok");
 });
 check("missing labels", () => {

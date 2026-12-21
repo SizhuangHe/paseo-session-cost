@@ -8,7 +8,7 @@ export interface Metric {
 export interface TokenCounts {
   input: number;
   output: number;
-  /** Strings as Paseo gave them, e.g. "72.5K". */
+  /** For display, e.g. "72.5K". */
   inputText: string;
   outputText: string;
 }
@@ -25,14 +25,16 @@ export interface SessionCost {
   model: string | null;
 }
 
-/** Same format the daemon uses for token counts. */
+/** The daemon's format for token counts, plus B from 1000M up. */
 export function fmtTokens(n: number): string {
   if (!(n > 0)) return "0";
   const count = Math.round(n);
   if (count < 1000) return String(count);
   const tenthsOfK = Math.round(count / 100);
   if (tenthsOfK < 10000) return `${(tenthsOfK / 10).toFixed(1)}K`;
-  return `${(Math.round(count / 100000) / 10).toFixed(1)}M`;
+  const tenthsOfM = Math.round(count / 100_000);
+  if (tenthsOfM < 10000) return `${(tenthsOfM / 10).toFixed(1)}M`;
+  return `${(count / 1_000_000_000).toFixed(2)}B`;
 }
 
 /** Parses "12.3K", "1.2M", "850" into a number; null if not one. */
@@ -50,7 +52,7 @@ export function parseTokens(text: string): TokenCounts | null {
   const input = parseCount(m[1]);
   const output = parseCount(m[2]);
   if (input === null || output === null) return null;
-  return { input, output, inputText: m[1], outputText: m[2] };
+  return { input, output, inputText: fmtTokens(input), outputText: fmtTokens(output) };
 }
 
 export function readSessionCost(
